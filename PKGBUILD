@@ -13,15 +13,19 @@ pkgname=(
     raspberrypi-bootloader-rpi4
 )
 pkgver=20260915
-pkgrel=1
+pkgrel=2
 pkgdesc="Bootloader files for Raspberry Pi"
 arch=(any)
 url="https://github.com/raspberrypi/firmware"
 license=(LicenseRef-Broadcom)
 options=(!strip)
 source=(
+    LICENSE
     raspberrypi-bootloader-install
     raspberrypi-bootloader-install.hook.in
+    # default config.txt
+    "raspberrypi-bootloader-config.txt::https://raw.githubusercontent.com/RPi-Distro/pi-gen/ccafc13f2574c7ab2445f71a0e9f4e2cbf2bb0b3/stage1/00-boot-files/files/config.txt"
+    "raspberrypi-bootloader-pi-gen-LICENSE::https://raw.githubusercontent.com/RPi-Distro/pi-gen/ccafc13f2574c7ab2445f71a0e9f4e2cbf2bb0b3/LICENSE"
     "https://raw.githubusercontent.com/raspberrypi/firmware/1.$pkgver/boot/LICENCE.broadcom"
     # legacy: Pi 1/2/3, Zero & Zero 2 (boot ROM loads bootcode.bin -> start*.elf)
     "https://raw.githubusercontent.com/raspberrypi/firmware/1.$pkgver/boot/bootcode.bin"
@@ -43,8 +47,11 @@ source=(
     "https://raw.githubusercontent.com/raspberrypi/firmware/1.$pkgver/boot/fixup4db.dat"
     "https://raw.githubusercontent.com/raspberrypi/firmware/1.$pkgver/boot/fixup4x.dat"
 )
-sha256sums=('0ba7644ff014ebb61f242c6757c977dedd65fbad8e0b870e4a06dda9b0297b72'
+sha256sums=('f9ebb9678952f595dc7a014a8ed206c7a90c5926d9af02455f15482cf488cfd8'
+            'f50ba61a03636e00aff025a14360e9c4069cbe547f024f208e453f5418356f90'
             '428026db5507f95dfb92b8d1e3b0cc6dd6c92ed9989106461b03a157a1a7c004'
+            '1a312a2c82554d6d9bb49b09c66f1e137284c0676e84ec6501e9a013c27aa928'
+            '20b9a596841a2e01fbbf2e2dfdf3aaf0b2da281abd2ae7b543d3c556ce08d461'
             'c7283ff51f863d93a275c66e3b4cb08021a5dd4d8c1e7acc47d872fbe52d3d6b'
             '4245ec23b58158dc3e55f3e065eb4ecc0c0705d76c8db506e9f824941feee32e'
             '32f990801e7765bae6fe5cb940ba5eeff02dd0dac8dc5474db5b3fd345281790'
@@ -64,10 +71,38 @@ sha256sums=('0ba7644ff014ebb61f242c6757c977dedd65fbad8e0b870e4a06dda9b0297b72'
             'ad323aa1d40ef96da282e5f273d95b0290793566df55c4d9178cba2fb20d072b'
             '6a22e27e27ded29aff354c1aeb6cda9388daaf80b992efbd958190349f9b9a80')
 
+prepare() {
+    # Default config.txt: our header, the unmodified Raspberry Pi OS one, our notes
+    local config="$srcdir/config.txt"
+
+    cat > "$config" <<'EOF'
+# SPDX-License-Identifier: BSD-3-Clause
+# Copyright (c) 2015 Raspberry Pi (Trading) Ltd.
+# Default Raspberry Pi boot configuration, copied from the Raspberry Pi OS
+# image tooling (RPi-Distro/pi-gen, stage1/00-boot-files/files/config.txt).
+# Seeded onto the boot partition ONLY when no config.txt exists there; never
+# overwritten by package upgrades. Edit it freely.
+
+EOF
+
+    cat "$srcdir/raspberrypi-bootloader-config.txt" >> "$config"
+
+    # Start with [all] so that no upstream section applies to os_prefix
+    cat >> "$config" <<'EOF'
+
+[all]
+# Directory to boot from. REQUIRED with bootchain-rpi, which installs each kernel
+# in a directory named after its package: uncomment and set it to yours.
+# Ignored by the firmware unless the kernel and device tree are found there.
+#os_prefix=linux-rpi/
+EOF
+}
+
 package_raspberrypi-bootloader-common() {
     pkgdesc+=" (shared installer script)"
     license=(0BSD)
     depends=(bash)
+    install -Dm644 "$srcdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
     install -Dm755 -t "$pkgdir/usr/share/libalpm/scripts/" "$srcdir/raspberrypi-bootloader-install"
 }
 
@@ -75,11 +110,14 @@ package_raspberrypi-bootloader-legacy() {
     pkgdesc+=" (1/2/3, Zero & Zero 2)"
     depends=(raspberrypi-bootloader-common)
     provides=(raspberrypi-bootloader)
+    license=(LicenseRef-Broadcom BSD-3-Clause)
 
     install -Dm644 "$srcdir/LICENCE.broadcom" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
     for file in start{,_cd,_x,_db}.elf fixup{,_cd,_x,_db}.dat bootcode.bin; do
         install -Dm644 "$srcdir/$file" "$pkgdir/usr/lib/raspberrypi/legacy/boot/$file"
     done
+    install -Dm644 "$srcdir/config.txt" "$pkgdir/usr/lib/raspberrypi/legacy/config.txt"
+    install -Dm644 "$srcdir/raspberrypi-bootloader-pi-gen-LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.pi-gen"
 
     sed "s/@lineup@/legacy/g" "$srcdir/raspberrypi-bootloader-install.hook.in" \
         | install -Dm644 /dev/stdin "$pkgdir/usr/share/libalpm/hooks/raspberrypi-bootloader-install-legacy.hook"
@@ -88,12 +126,16 @@ package_raspberrypi-bootloader-legacy() {
 package_raspberrypi-bootloader-rpi4() {
     pkgdesc+=" (4 only)"
     depends=(raspberrypi-bootloader-common)
+    optdepends=('trusted-firmware-a-rpi4: PSCI and kexec support')
     provides=(raspberrypi-bootloader)
+    license=(LicenseRef-Broadcom BSD-3-Clause)
 
     install -Dm644 "$srcdir/LICENCE.broadcom" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
     for file in start4{,cd,db,x}.elf fixup4{,cd,db,x}.dat; do
         install -Dm644 "$srcdir/$file" "$pkgdir/usr/lib/raspberrypi/rpi4/boot/$file"
     done
+    install -Dm644 "$srcdir/config.txt" "$pkgdir/usr/lib/raspberrypi/rpi4/config.txt"
+    install -Dm644 "$srcdir/raspberrypi-bootloader-pi-gen-LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE.pi-gen"
 
     sed "s/@lineup@/rpi4/g" "$srcdir/raspberrypi-bootloader-install.hook.in" \
         | install -Dm644 /dev/stdin "$pkgdir/usr/share/libalpm/hooks/raspberrypi-bootloader-install-rpi4.hook"

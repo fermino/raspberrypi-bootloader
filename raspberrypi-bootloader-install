@@ -54,4 +54,19 @@ for FILE in "$SRC"/*; do
     mv -f "$MOUNTPOINT/$NAME.new" "$MOUNTPOINT/$NAME"
 done
 
-sync
+sync -f "$MOUNTPOINT"
+
+# Seed a default config.txt when there's none, belongs to the user afterwards
+if [[ ! -e "$MOUNTPOINT/config.txt" ]]; then
+    SEED="${SRC%/*}/config.txt"
+    if [[ ! -f "$SEED" ]]; then
+        echo "raspberrypi-bootloader-install: $SEED is missing" >&2
+        exit 5
+    fi
+
+    cp -f "$SEED" "$MOUNTPOINT/config.txt.new"
+    sync "$MOUNTPOINT/config.txt.new"
+    mv -f "$MOUNTPOINT/config.txt.new" "$MOUNTPOINT/config.txt"
+    sync -f "$MOUNTPOINT"
+    echo "raspberrypi-bootloader-install: seeded default config.txt on $MOUNTPOINT" >&2
+fi

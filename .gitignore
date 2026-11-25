@@ -3,6 +3,7 @@
 !.gitignore
 !.nvchecker.toml
 !.SRCINFO
+!LICENSE
 !PKGBUILD
 !raspberrypi-bootloader-install
 !raspberrypi-bootloader-install.hook.in
