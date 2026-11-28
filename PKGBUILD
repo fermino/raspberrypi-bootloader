@@ -13,7 +13,7 @@ pkgname=(
     raspberrypi-bootloader-rpi4
 )
 pkgver=20260915
-pkgrel=2
+pkgrel=3
 pkgdesc="Bootloader files for Raspberry Pi"
 arch=(any)
 url="https://github.com/raspberrypi/firmware"
@@ -48,7 +48,7 @@ source=(
     "https://raw.githubusercontent.com/raspberrypi/firmware/1.$pkgver/boot/fixup4x.dat"
 )
 sha256sums=('f9ebb9678952f595dc7a014a8ed206c7a90c5926d9af02455f15482cf488cfd8'
-            'f50ba61a03636e00aff025a14360e9c4069cbe547f024f208e453f5418356f90'
+            'ece204554ece13e737e110c1bdd57af22751c707a2ac52abd261df31aa4dd63e'
             '428026db5507f95dfb92b8d1e3b0cc6dd6c92ed9989106461b03a157a1a7c004'
             '1a312a2c82554d6d9bb49b09c66f1e137284c0676e84ec6501e9a013c27aa928'
             '20b9a596841a2e01fbbf2e2dfdf3aaf0b2da281abd2ae7b543d3c556ce08d461'
