@@ -3,7 +3,7 @@
 # Bootloader for the raspberry pi SBCs (fw between the GPU ROM-kernel).
 # Split package by board lineup to avoid clutter.
 # Installed by a libalpm hook.
-# For the Pi5 see https://github.com/raspberrypi/rpi-eeprom
+# For the Pi 4/5 EEPROM bootloader see rpi-eeprom (rpi-eeprom-rpi4, rpi-eeprom-rpi5)
 # Versioning follows Arch Linux ARM.
 
 pkgbase=raspberrypi-bootloader
